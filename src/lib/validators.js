@@ -5,7 +5,7 @@
 
 const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 const PERSON_NAME_RE = /^[\p{L}][\p{L}\s'.-]*[\p{L}.]$/u;
-const BUSINESS_NAME_RE = /^[\p{L}\p{N}\s&.,'"+/°ªº()\-–—]+$/u;
+const BUSINESS_NAME_RE = /^[\p{L}\p{N}\s&.,'"+/°ªº()\-–—·•|:!¡?¿#@%*]+$/u;
 const PHONE_CHARS_RE = /^[+\d\s().-]+$/;
 const HTML_TAG_RE = /<[^>]*>/;
 const REPEAT_CHAR_RE = /(.)\1{4,}/iu;

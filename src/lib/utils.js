@@ -24,7 +24,10 @@ export function getFirstName(fullName) {
 const CONECTORES = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', '&']);
 export function getMonogram(name) {
   if (!name) return 'LT';
-  const words = name.trim().split(/\s+/).filter(w => !CONECTORES.has(w.toLowerCase()));
+  // Solo palabras con letras/números: ignora separadores como "·", "-", "|"
+  const words = name.trim().split(/\s+/)
+    .map(w => w.replace(/^[^\p{L}\p{N}]+/u, ''))
+    .filter(w => w && !CONECTORES.has(w.toLowerCase()));
   if (words.length === 0) return name.slice(0, 2).toUpperCase();
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();

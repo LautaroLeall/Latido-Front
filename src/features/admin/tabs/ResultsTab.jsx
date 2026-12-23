@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import HardButton from '../../../components/ui/HardButton';
 import Alert from '../../../components/ui/Alert';
 import { StatCard, EmptyState, SectionLabel } from '../components/PanelBits';
-import { useBusinessStats, useRecentResponses } from '../useAdminData';
+import { useBranchStats, useBusinessStats, useRecentResponses } from '../useAdminData';
 import { getErrorMessage } from '../../../lib/errors';
 import ResponseCard from './ResponseCard';
+import BranchBreakdown from './BranchBreakdown';
 
 const PERIODS = [
   {
@@ -24,22 +25,22 @@ const PERIODS = [
 export default function ResultsTab({ business, businessId, refreshKey, openCasesCount, now }) {
   const [days, setDays] = useState(7);
   const [opinionFilter, setOpinionFilter] = useState('all'); // all | contact | high | low
+  const [branchId, setBranchId] = useState(null);
   const activeBusinessId = business?.id || businessId;
-  const stats = useBusinessStats(activeBusinessId, days, refreshKey);
-  const responses = useRecentResponses(activeBusinessId, refreshKey);
+  const branchStats = useBranchStats(activeBusinessId, days, refreshKey);
+  const stats = useBusinessStats(activeBusinessId, days, refreshKey, branchId);
+  const responses = useRecentResponses(activeBusinessId, refreshKey, { branchId, filter: opinionFilter });
 
   const s = stats.data;
   const total = s?.total ?? 0;
   const distribution = s?.distribution ?? {};
   const topTags = Object.entries(s?.tags ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-  const withContactCount = responses.items.filter(r => !!r.contact).length;
-  const filteredResponses = responses.items.filter(r => {
-    if (opinionFilter === 'contact') return !!r.contact;
-    if (opinionFilter === 'high') return r.stars >= 4;
-    if (opinionFilter === 'low') return r.stars <= 2;
-    return true;
-  });
+  const branches = branchStats.items;
+  const multiBranch = branches.length > 1;
+  const selectedBranch = branches.find(b => b.branch_id === branchId) || null;
+  const filteredResponses = responses.items;
+  const listCount = responses.total ?? responses.items.length;
 
   return (
     <div className="space-y-6">
@@ -59,6 +60,27 @@ export default function ResultsTab({ business, businessId, refreshKey, openCases
         ))}
       </div>
 
+      {/* Sucursal */}
+      {multiBranch && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs text-muted uppercase tracking-wider mr-1">Sucursal:</span>
+          <HardButton size="sm" variant={!branchId ? 'primary' : 'secondary'} onClick={() => setBranchId(null)} aria-pressed={!branchId}>
+            Todas
+          </HardButton>
+          {branches.map(b => (
+            <HardButton
+              key={b.branch_id}
+              size="sm"
+              variant={branchId === b.branch_id ? 'primary' : 'secondary'}
+              onClick={() => setBranchId(b.branch_id)}
+              aria-pressed={branchId === b.branch_id}
+            >
+              {b.name}
+            </HardButton>
+          ))}
+        </div>
+      )}
+
       {stats.error && <Alert variant="error">{getErrorMessage(stats.error, 'No pudimos cargar las métricas.')}</Alert>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -67,6 +89,22 @@ export default function ResultsTab({ business, businessId, refreshKey, openCases
         <StatCard label="Alertas (≤ 2★)" value={s?.low ?? 0} tone={s?.low ? 'red' : 'ink'} loading={stats.loading} />
         <StatCard label="Casos abiertos" value={openCasesCount} tone={openCasesCount ? 'amber' : 'ink'} />
       </div>
+
+      {selectedBranch && (
+        <p className="font-mono text-xs text-muted -mt-3">
+          Métricas y opiniones de <strong className="text-ink">{selectedBranch.name}</strong>. Los casos abiertos son de todo el negocio.
+        </p>
+      )}
+
+      {multiBranch && !branchId && (
+        <BranchBreakdown
+          items={branches}
+          loading={branchStats.loading}
+          days={days}
+          selectedId={branchId}
+          onSelect={setBranchId}
+        />
+      )}
 
       {/* Distribución + etiquetas */}
       {!stats.loading && total > 0 && (
@@ -113,11 +151,11 @@ export default function ResultsTab({ business, businessId, refreshKey, openCases
       {/* Últimas opiniones */}
       <div>
         <SectionLabel
-          right={responses.items.length > 0 && (
+          right={(
             <div className="flex flex-wrap gap-1.5">
               {[
-                { id: 'all', label: `Todas (${responses.items.length})` },
-                { id: 'contact', label: `Con contacto (${withContactCount})` },
+                { id: 'all', label: 'Todas' },
+                { id: 'contact', label: 'Con contacto' },
                 { id: 'high', label: 'Positivas (4–5★)' },
                 { id: 'low', label: 'Bajas (≤ 2★)' }
               ].map(f => (
@@ -131,13 +169,13 @@ export default function ResultsTab({ business, businessId, refreshKey, openCases
                     : 'bg-paper text-muted border-line-gray hover:border-ink hover:text-ink'
                     }`}
                 >
-                  {f.label}
+                  {f.label}{opinionFilter === f.id && !responses.loading ? ` (${listCount})` : ''}
                 </button>
               ))}
             </div>
           )}
         >
-          Últimas opiniones
+          {selectedBranch ? `Opiniones · ${selectedBranch.name}` : 'Últimas opiniones'}
         </SectionLabel>
 
         {responses.error && (
@@ -148,13 +186,13 @@ export default function ResultsTab({ business, businessId, refreshKey, openCases
           <div className="space-y-3">
             {[1, 2, 3].map(i => <div key={i} className="h-24 bg-paper-dim border border-line-gray animate-pulse" />)}
           </div>
-        ) : responses.items.length === 0 ? (
+        ) : responses.items.length === 0 && opinionFilter === 'all' && !branchId ? (
           <EmptyState title="Todavía no recibiste opiniones">
             Apoyá tu soporte físico QR + NFC en el mostrador y las opiniones van a aparecer acá al instante.
           </EmptyState>
         ) : filteredResponses.length === 0 ? (
           <EmptyState title="No hay opiniones con este filtro">
-            Probá con otro filtro o cargá más opiniones.
+            {branchId ? 'Esta sucursal todavía no tiene opiniones con este filtro.' : 'Probá con otro filtro.'}
           </EmptyState>
         ) : (
           <div className="space-y-4">

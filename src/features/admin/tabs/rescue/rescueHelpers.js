@@ -37,6 +37,6 @@ export const HISTORY_FILTERS = [
   { id: 'all', label: 'Todos' },
   { id: 'recovered', label: 'Rescatados' },
   { id: 'no_response', label: 'Sin respuesta' },
-  { id: 'declined', label: 'No quiso compensación' },
+  { id: 'declined', label: 'Rechazó compensación' },
   { id: 'dismissed', label: 'Descartados' }
 ];

@@ -1,8 +1,10 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Building2, Nfc, PlusCircle, Tags } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
+import { Building2, LogOut, Nfc, PlusCircle, Power, Tags } from 'lucide-react';
 import HardButton from '../../components/ui/HardButton';
 import Alert from '../../components/ui/Alert';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { StatCard, EmptyState } from '../admin/components/PanelBits';
 import PlansManager from './PlansManager';
 import CreateBusinessForm from './CreateBusinessForm';
@@ -80,9 +82,61 @@ export default function SuperDashboard() {
     });
   }, [data.rows, query, statusFilter]);
 
-  function handleToggleActive(b) {
-    if (b.active && !window.confirm(`¿Suspender "${b.name}"? Sus QR dejan de funcionar al instante.`)) return;
-    data.updateBusiness(b.business_id, { active: !b.active });
+  const confirm = useConfirm();
+
+  async function handleToggleActive(b) {
+    const suspending = b.active;
+    const ok = await confirm({
+      tone: suspending ? 'danger' : 'teal',
+      stamp: suspending ? 'Suspender cuenta' : 'Reactivar cuenta',
+      icon: Power,
+      title: suspending ? `¿Suspender "${b.name}"?` : `¿Reactivar "${b.name}"?`,
+      description: suspending
+        ? 'Sus códigos QR y chips NFC dejarán de recibir opiniones al instante hasta que vuelvas a activar la cuenta.'
+        : 'Sus códigos QR, chips NFC y acceso al panel volverán a funcionar al instante.',
+      details: [
+        { label: 'Negocio', value: b.name },
+        { label: 'Dueño', value: b.owner_email || b.owner_name || '—' },
+        { label: 'Plan', value: `${b.plan_name} (${b.qr_active}/${b.supports_limit} soportes)` }
+      ],
+      confirmLabel: suspending ? 'Sí, suspender negocio' : 'Sí, reactivar negocio'
+    });
+    if (!ok) return;
+    await data.updateBusiness(b.business_id, { active: !b.active });
+  }
+
+  async function handleChangePlan(b, planId) {
+    if (!planId || planId === b.plan_id) return;
+    const nextPlan = data.plans.find(p => p.id === planId);
+    if (!nextPlan) return;
+    const ok = await confirm({
+      tone: 'teal',
+      stamp: 'Cambio de plan',
+      icon: Tags,
+      title: `¿Cambiar el plan de "${b.name}"?`,
+      description: 'El nuevo cupo de soportes físicos QR + NFC se aplica de inmediato.',
+      details: [
+        { label: 'Plan actual', value: `${b.plan_name} (${b.supports_limit} ${b.supports_limit === 1 ? 'soporte' : 'soportes'})` },
+        { label: 'Nuevo plan', value: nextPlan.is_custom ? `${nextPlan.name} (a medida)` : `${nextPlan.name} (${nextPlan.supports} ${nextPlan.supports === 1 ? 'soporte' : 'soportes'})` }
+      ],
+      confirmLabel: 'Confirmar cambio de plan'
+    });
+    if (!ok) return;
+    await data.changePlan(b, planId);
+  }
+
+  async function handleSignOut() {
+    const ok = await confirm({
+      tone: 'danger',
+      stamp: 'Cerrar sesión',
+      icon: LogOut,
+      title: '¿Cerrar sesión de Super Admin?',
+      description: 'Vas a salir del centro de control global de Latido.',
+      confirmLabel: 'Sí, cerrar sesión',
+      cancelLabel: 'Seguir acá'
+    });
+    if (!ok) return;
+    await signOut();
   }
 
   return (
@@ -97,7 +151,7 @@ export default function SuperDashboard() {
       canCreateBusiness={!data.loading && data.plans.length > 0}
       onSelectView={setView}
       onReload={data.load}
-      onSignOut={signOut}
+      onSignOut={handleSignOut}
     >
       {data.error && <Alert variant="error">{getErrorMessage(data.error, 'No pudimos cargar la plataforma.')}</Alert>}
 
@@ -201,7 +255,7 @@ export default function SuperDashboard() {
               plans={data.plans}
               busyId={data.busyId}
               kitsByBiz={data.kitStats.byBiz}
-              onChangePlan={data.changePlan}
+              onChangePlan={handleChangePlan}
               onChangeSupports={data.changeSupports}
               onRenameBusiness={data.renameBusiness}
               onToggleActive={handleToggleActive}
@@ -217,14 +271,17 @@ export default function SuperDashboard() {
         pero no tiene acceso a comentarios ni datos personales de clientes finales (bloqueado en la base de datos).
       </p>
 
-      {detailBusiness && (
-        <BusinessDetailDrawer
-          business={detailBusiness}
-          kitsRpcReady={!data.kitsMigrationMissing}
-          onBusinessUpdated={data.load}
-          onClose={() => setDetailBusinessId(null)}
-        />
-      )}
+      <AnimatePresence>
+        {detailBusiness && (
+          <BusinessDetailDrawer
+            key={detailBusiness.business_id}
+            business={detailBusiness}
+            kitsRpcReady={!data.kitsMigrationMissing}
+            onBusinessUpdated={data.load}
+            onClose={() => setDetailBusinessId(null)}
+          />
+        )}
+      </AnimatePresence>
     </SuperShell>
   );
 }

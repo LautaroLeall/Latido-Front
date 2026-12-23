@@ -31,7 +31,7 @@ export default function PerformanceSection({ business, metrics }) {
           </div>
         </div>
         <div className="bg-paper border border-line-gray p-3">
-          <div className="font-mono text-[10px] uppercase text-muted">Promedio</div>
+          <div className="font-mono text-[10px] uppercase text-muted">Promedio (30d)</div>
           <div className="text-xl font-bold text-amber-ink mt-0.5 tabular-nums">
             {m?.avg_stars_30d ? `★ ${m.avg_stars_30d}` : business.avg_stars ? `★ ${business.avg_stars}` : '—'}
           </div>

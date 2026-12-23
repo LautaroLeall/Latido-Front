@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut, Menu, RotateCw, X } from 'lucide-react';
 import LatidoLogo from '../../../components/branding/LatidoLogo';
 import HardButton from '../../../components/ui/HardButton';
+
+const MOBILE_NAV_LABELS = { negocios: 'Negocios', kits: 'Kits', alta: 'Alta', planes: 'Planes' };
 
 export default function SuperShell({
   navItems,
@@ -27,7 +30,7 @@ export default function SuperShell({
   return (
     <div className="min-h-[100dvh] w-full max-w-full flex flex-col lg:flex-row bg-paper-dim">
       {/* Sidebar Escritorio / Notebook (lg+) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-ink text-paper sticky top-0 h-[100dvh] border-r-2 border-ink">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-ink text-paper sticky top-0 h-[100dvh] border-r-2 border-ink select-none">
         <div className="p-5 border-b border-paper/15">
           <LatidoLogo variant="dark" fontSize={20} symWidth={34} />
           <div className="mt-3 flex items-center gap-2">
@@ -38,7 +41,7 @@ export default function SuperShell({
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Menú de plataforma">
+        <nav className="dark-scroll flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Menú de plataforma">
           {navItems.map(item => {
             const Icon = item.icon;
             const selected = view === item.id;
@@ -48,22 +51,33 @@ export default function SuperShell({
                 type="button"
                 onClick={() => handleSelect(item.id)}
                 aria-current={selected ? 'page' : undefined}
-                className={`w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs uppercase tracking-wider cursor-pointer transition-colors border-l-[3px] ${selected
-                  ? 'bg-paper/10 text-paper font-bold border-l-amber'
-                  : 'text-paper/70 hover:text-paper hover:bg-paper/5 border-l-transparent'
+                className={`group relative w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs uppercase tracking-wider cursor-pointer transition-colors overflow-hidden ${selected
+                  ? 'text-paper font-bold'
+                  : 'text-paper/70 hover:text-paper hover:bg-paper/5'
                   }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon size={16} className={selected ? 'text-amber shrink-0' : 'text-paper/60 shrink-0'} />
+                {selected && (
+                  <motion.span
+                    layoutId="super-sidebar-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 bg-paper/10 border-l-[3px] border-l-amber pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2.5 min-w-0 transition-transform duration-150 group-hover:translate-x-0.5">
+                  <Icon
+                    size={16}
+                    className={`shrink-0 transition-transform duration-150 ${selected ? 'text-amber scale-105' : 'text-paper/60 group-hover:text-paper'}`}
+                  />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.id === 'negocios' && !loading && (
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 bg-paper/15 text-paper shrink-0">
+                  <span className="relative z-10 font-mono text-[10px] px-1.5 py-0.5 bg-paper/15 text-paper shrink-0">
                     {rowsCount}
                   </span>
                 )}
                 {item.id === 'kits' && !loading && pendingKitsCount > 0 && (
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-amber text-ink shrink-0">
+                  <span className="relative z-10 font-mono text-[10px] font-bold px-1.5 py-0.5 bg-amber text-ink shrink-0">
                     {pendingKitsCount} pend.
                   </span>
                 )}
@@ -79,7 +93,7 @@ export default function SuperShell({
           <button
             type="button"
             onClick={onSignOut}
-            className="w-full py-2 px-3 border border-paper/25 font-mono text-[11px] uppercase tracking-wider text-paper/80 hover:text-paper hover:bg-paper/10 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2 px-3 border border-paper/25 font-mono text-[11px] uppercase tracking-wider text-paper/80 hover:text-paper hover:bg-alert-red/20 hover:border-alert-red/70 transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut size={13} /> Cerrar sesión
           </button>
@@ -95,31 +109,53 @@ export default function SuperShell({
               Super Admin
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setMenuOpen(v => !v)}
-            aria-expanded={menuOpen}
-            aria-label="Menú"
-            className="p-2 border border-paper/25 text-paper cursor-pointer shrink-0"
-          >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
-
-        {menuOpen && (
-          <div className="px-4 pb-4 pt-2 border-t border-paper/15 bg-ink space-y-2.5 animate-fadeIn">
-            <div className="font-mono text-xs text-paper/75">Conectado como {profileName}</div>
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={onSignOut}
-              className="w-full py-2.5 px-3 border border-paper/30 font-mono text-xs uppercase tracking-wider text-paper flex items-center justify-center gap-2 cursor-pointer"
+              onClick={onReload}
+              disabled={loading}
+              aria-label="Actualizar datos"
+              title="Actualizar datos"
+              className="p-2 border border-paper/25 text-paper hover:bg-paper/10 transition-colors cursor-pointer disabled:opacity-40"
             >
-              <LogOut size={14} /> Cerrar sesión
+              <RotateCw size={18} className={loading ? 'animate-spin' : ''} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(v => !v)}
+              aria-expanded={menuOpen}
+              aria-label="Menú"
+              className="p-2 border border-paper/25 text-paper hover:bg-paper/10 transition-colors cursor-pointer shrink-0"
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
-        )}
+        </div>
 
-        <nav className="bg-paper-dim text-ink border-b-[1.5px] border-line-gray px-2 sm:px-4 flex gap-1 overflow-x-auto no-scrollbar overscroll-x-contain">
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="overflow-hidden border-t border-paper/15 bg-ink"
+            >
+              <div className="px-4 pb-4 pt-2.5 space-y-2.5">
+                <div className="font-mono text-xs text-paper/75">Conectado como {profileName}</div>
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onSignOut(); }}
+                  className="w-full py-2.5 px-3 border border-paper/30 hover:border-alert-red/70 hover:bg-alert-red/20 transition-colors font-mono text-xs uppercase tracking-wider text-paper flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <LogOut size={14} /> Cerrar sesión
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <nav className="bg-paper-dim text-ink border-b-[1.5px] border-line-gray px-1 sm:px-4 grid grid-cols-4 sm:flex sm:gap-1 sm:overflow-x-auto no-scrollbar overscroll-x-contain">
           {navItems.map(item => {
             const Icon = item.icon;
             const selected = view === item.id;
@@ -128,12 +164,21 @@ export default function SuperShell({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
-                className={`py-3 px-3 border-b-2 font-mono font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${selected ? 'border-teal text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+                className={`relative py-2 px-1 sm:py-3 sm:px-3 font-mono font-bold text-[9.5px] sm:text-[11px] uppercase tracking-wide sm:tracking-wider flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${selected ? 'text-ink' : 'text-muted hover:text-ink'}`}
               >
+                {selected && (
+                  <motion.span
+                    layoutId="super-mobile-tab-indicator"
+                    transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                    className="absolute inset-x-0 bottom-0 h-[2.5px] bg-teal pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
                 <Icon size={14} className={selected ? 'text-teal' : 'text-muted'} />
-                <span>{item.label}</span>
+                <span className="sm:hidden truncate max-w-full">{MOBILE_NAV_LABELS[item.id] || item.label}</span>
+                <span className="hidden sm:inline">{item.label}</span>
                 {item.id === 'kits' && !loading && pendingKitsCount > 0 && (
-                  <span className="bg-amber text-ink font-mono text-[9.5px] font-bold px-1.5 py-0.5 leading-none">
+                  <span className="absolute top-1 right-1 sm:static bg-amber text-ink font-mono text-[9.5px] font-bold px-1.5 py-0.5 leading-none">
                     {pendingKitsCount}
                   </span>
                 )}
@@ -152,7 +197,7 @@ export default function SuperShell({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <HardButton size="sm" variant="secondary" onClick={onReload} disabled={loading}>
-              <RotateCw size={13} /> Actualizar
+              <RotateCw size={13} className={loading ? 'animate-spin' : ''} /> Actualizar
             </HardButton>
             {view !== 'alta' && (
               <HardButton size="sm" variant="teal" onClick={() => onSelectView('alta')} disabled={!canCreateBusiness}>

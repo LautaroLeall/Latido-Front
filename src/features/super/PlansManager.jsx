@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { Check, Tags } from 'lucide-react';
 import HardButton from '../../components/ui/HardButton';
 import Alert from '../../components/ui/Alert';
 import Stamp from '../../components/ui/Stamp';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { supabase } from '../../lib/supabaseClient';
 import { getErrorMessage } from '../../lib/errors';
 import { validateBusinessName, validateNumberRange } from '../../lib/validators';
@@ -51,6 +53,7 @@ function toPayload(f) {
 function PlanRow({ plan, onChanged }) {
   const [form, setForm] = useState(() => toForm(plan));
   const [status, setStatus] = useState({ saving: false, error: '', ok: false });
+  const confirm = useConfirm();
   const dirty = JSON.stringify(form) !== JSON.stringify(toForm(plan));
 
   const set = (k) => (e) => {
@@ -62,6 +65,15 @@ function PlanRow({ plan, onChanged }) {
   async function save() {
     const msg = validate(form);
     if (msg) return setStatus({ saving: false, ok: false, error: msg });
+    const ok = await confirm({
+      tone: 'warning',
+      stamp: 'Actualizar plan',
+      icon: Tags,
+      title: `¿Guardar cambios en "${form.name.trim()}"?`,
+      description: 'Impacta en los límites y detalles visibles de este plan para toda la plataforma.',
+      confirmLabel: 'Sí, guardar plan'
+    });
+    if (!ok) return;
     setStatus({ saving: true, error: '', ok: false });
     try {
       const { error } = await supabase.from('plans').update(toPayload(form)).eq('id', plan.id);
@@ -109,7 +121,11 @@ function PlanRow({ plan, onChanged }) {
           {status.saving ? 'GUARDANDO...' : 'Guardar'}
         </HardButton>
         {dirty && <button type="button" onClick={() => setForm(toForm(plan))} className="font-mono text-xs underline text-muted cursor-pointer">Deshacer</button>}
-        {status.ok && !dirty && <span className="font-mono text-xs text-teal font-bold">✓ Guardado</span>}
+        {status.ok && !dirty && (
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-teal font-bold">
+            <Check size={13} /> Guardado
+          </span>
+        )}
       </div>
       {status.error && <Alert variant="error" className="mt-3">{status.error}</Alert>}
     </div>

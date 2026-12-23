@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Building2, ExternalLink, ImagePlus, Trash2 } from 'lucide-react';
 import Stamp from '../../../components/ui/Stamp';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import { getErrorMessage } from '../../../lib/errors';
 import { formatDateTime, formatMoney, formatRelative } from '../../../lib/utils';
 import { removeBusinessLogo, uploadBusinessLogo } from '../../../lib/logoUpload';
@@ -9,6 +10,7 @@ import { DEST_LABELS } from './diagnosticsHelpers';
 export default function BusinessConfigSection({ business, businessId, onReload }) {
   const logoInputRef = useRef(null);
   const [logoStatus, setLogoStatus] = useState({ busy: false, error: '', ok: '' });
+  const confirm = useConfirm();
 
   const b = business;
   const destInfo = DEST_LABELS[b.review_destination] || DEST_LABELS.panel;
@@ -29,6 +31,15 @@ export default function BusinessConfigSection({ business, businessId, onReload }
 
   async function handleRemoveLogo() {
     if (!businessId) return;
+    const ok = await confirm({
+      tone: 'danger',
+      stamp: 'Quitar logo',
+      icon: Trash2,
+      title: `¿Quitar el logo de "${b.name}"?`,
+      description: 'El ticket digital y el panel volverán a mostrar el monograma con sus iniciales.',
+      confirmLabel: 'Sí, quitar logo'
+    });
+    if (!ok) return;
     setLogoStatus({ busy: true, error: '', ok: '' });
     try {
       await removeBusinessLogo(businessId);

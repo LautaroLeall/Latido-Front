@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3, QrCode, LifeBuoy, ExternalLink, UserCog, LogOut, Menu, X, ImagePlus
 } from 'lucide-react';
@@ -7,6 +8,7 @@ import BusinessLogo from '../../components/branding/BusinessLogo';
 import LatidoLogo from '../../components/branding/LatidoLogo';
 import LatidoSymbol from '../../components/branding/LatidoSymbol';
 import HardButton from '../../components/ui/HardButton';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../context/AuthContext';
 import useNow from '../../hooks/useNow';
 import { usePageMeta } from '../../lib/seo';
@@ -21,6 +23,8 @@ import AccountTabBase from './tabs/AccountTab';
 const QrTab = memo(QrTabBase);
 const DestinationTab = memo(DestinationTabBase);
 const AccountTab = memo(AccountTabBase);
+
+const MOBILE_TAB_LABELS = { resultados: 'Opiniones', qrs: 'QR/NFC', rescate: 'Rescate', destino: 'Destino', cuenta: 'Cuenta' };
 
 const TABS = [
   {
@@ -96,11 +100,27 @@ export default function AdminDashboard() {
 
   const openDestination = useCallback(() => selectTab('destino'), [selectTab]);
   const openAccount = useCallback(() => selectTab('cuenta'), [selectTab]);
+  const confirm = useConfirm();
+
+  const handleSignOut = useCallback(async () => {
+    setMenuOpen(false);
+    const ok = await confirm({
+      tone: 'danger',
+      stamp: 'Cerrar sesión',
+      icon: LogOut,
+      title: '¿Cerrar tu sesión en Latido?',
+      description: `Vas a salir del panel de ${business.name}. Podés volver a ingresar cuando quieras con tu email y contraseña.`,
+      confirmLabel: 'Sí, cerrar sesión',
+      cancelLabel: 'Seguir en el panel'
+    });
+    if (!ok) return;
+    await signOut();
+  }, [confirm, business.name, signOut]);
 
   return (
     <div className="min-h-[100dvh] w-full max-w-full flex flex-col lg:flex-row bg-paper-dim">
       {/* ── Sidebar Escritorio / Notebook (lg+) ────────────────────────────── */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-ink text-paper sticky top-0 h-[100dvh] border-r-2 border-ink">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-ink text-paper sticky top-0 h-[100dvh] border-r-2 border-ink select-none">
         {/* Identidad del negocio */}
         <div className="p-5 border-b border-paper/15">
           <div className="flex items-center gap-3 min-w-0">
@@ -120,7 +140,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Navegación vertical */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Secciones del panel">
+        <nav className="dark-scroll flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Secciones del panel">
           {TABS.map(tab => {
             const Icon = tab.icon;
             const badge = tab.id === 'rescate' ? rescue.active.length : 0;
@@ -131,17 +151,28 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={() => selectTab(tab.id)}
                 aria-current={selected ? 'page' : undefined}
-                className={`w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs uppercase tracking-wider cursor-pointer transition-colors border-l-[3px] ${selected
-                  ? 'bg-paper/10 text-paper font-bold border-l-amber'
-                  : 'text-paper/70 hover:text-paper hover:bg-paper/5 border-l-transparent'
+                className={`group relative w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs uppercase tracking-wider cursor-pointer transition-colors overflow-hidden ${selected
+                  ? 'text-paper font-bold'
+                  : 'text-paper/70 hover:text-paper hover:bg-paper/5'
                   }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon size={16} className={selected ? 'text-amber shrink-0' : 'text-paper/60 shrink-0'} />
+                {selected && (
+                  <motion.span
+                    layoutId="admin-sidebar-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 bg-paper/10 border-l-[3px] border-l-amber pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2.5 min-w-0 transition-transform duration-150 group-hover:translate-x-0.5">
+                  <Icon
+                    size={16}
+                    className={`shrink-0 transition-transform duration-150 ${selected ? 'text-amber scale-105' : 'text-paper/60 group-hover:text-paper'}`}
+                  />
                   <span className="truncate">{tab.label}</span>
                 </span>
                 {badge > 0 && (
-                  <span className={`text-paper font-mono text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${overdueCount ? 'bg-alert-red animate-pulse' : 'bg-alert-red'}`}>
+                  <span className={`relative z-10 text-paper font-mono text-[10px] font-bold px-1.5 py-0.5 shrink-0 ${overdueCount ? 'bg-alert-red animate-pulse' : 'bg-alert-red'}`}>
                     {badge}
                   </span>
                 )}
@@ -161,8 +192,8 @@ export default function AdminDashboard() {
             <LatidoLogo variant="dark" fontSize={15} symWidth={26} />
             <button
               type="button"
-              onClick={signOut}
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#A3A8B3] hover:text-paper cursor-pointer"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#A3A8B3] hover:text-alert-red transition-colors cursor-pointer"
             >
               <LogOut size={13} /> Salir
             </button>
@@ -200,27 +231,37 @@ export default function AdminDashboard() {
         </div>
 
         {/* Menú desplegable en celular/tablet */}
-        {menuOpen && (
-          <div className="px-4 pb-4 pt-2 border-t border-paper/15 bg-ink space-y-3 animate-fadeIn">
-            <div className="flex items-center justify-between font-mono text-[11px] text-paper/75">
-              <span className="flex items-center gap-1.5">
-                <span className={`inline-block w-2 h-2 ${live ? 'bg-[#4DB3A1]' : 'bg-paper/30'}`} />
-                {live ? 'EN VIVO' : 'CONECTANDO...'}
-              </span>
-              <LatidoLogo variant="dark" fontSize={14} symWidth={24} />
-            </div>
-            <button
-              type="button"
-              onClick={signOut}
-              className="w-full py-2.5 px-3 border border-paper/30 font-mono text-xs uppercase tracking-wider text-paper flex items-center justify-center gap-2 cursor-pointer"
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="overflow-hidden border-t border-paper/15 bg-ink"
             >
-              <LogOut size={14} /> Cerrar sesión
-            </button>
-          </div>
-        )}
+              <div className="px-4 pb-4 pt-2.5 space-y-3">
+                <div className="flex items-center justify-between font-mono text-[11px] text-paper/75">
+                  <span className="flex items-center gap-1.5">
+                    <span className={`inline-block w-2 h-2 ${live ? 'bg-[#4DB3A1]' : 'bg-paper/30'}`} />
+                    {live ? 'EN VIVO' : 'CONECTANDO...'}
+                  </span>
+                  <LatidoLogo variant="dark" fontSize={14} symWidth={24} />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full py-2.5 px-3 border border-paper/30 hover:border-alert-red/70 hover:bg-alert-red/20 transition-colors font-mono text-xs uppercase tracking-wider text-paper flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <LogOut size={14} /> Cerrar sesión
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Barra de pestañas rápida (1 toque en celular y tablet) */}
-        <nav className="bg-paper-dim text-ink border-b-[1.5px] border-line-gray px-2 sm:px-4 flex gap-1 overflow-x-auto no-scrollbar overscroll-x-contain" role="tablist">
+        <nav className="bg-paper-dim text-ink border-b-[1.5px] border-line-gray px-1 sm:px-4 grid grid-cols-5 sm:flex sm:gap-1 sm:overflow-x-auto no-scrollbar overscroll-x-contain" role="tablist">
           {TABS.map(tab => {
             const Icon = tab.icon;
             const badge = tab.id === 'rescate' ? rescue.active.length : 0;
@@ -232,13 +273,22 @@ export default function AdminDashboard() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => selectTab(tab.id)}
-                className={`py-3 px-3 border-b-2 font-mono font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${selected ? 'border-teal text-ink' : 'border-transparent text-muted hover:text-ink'
+                className={`relative py-2 px-1 sm:py-3 sm:px-3 font-mono font-bold text-[9.5px] sm:text-[11px] uppercase tracking-wide sm:tracking-wider flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-w-0 cursor-pointer transition-colors ${selected ? 'text-ink' : 'text-muted hover:text-ink'
                   }`}
               >
+                {selected && (
+                  <motion.span
+                    layoutId="admin-mobile-tab-indicator"
+                    transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                    className="absolute inset-x-0 bottom-0 h-[2.5px] bg-teal pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
                 <Icon size={14} className={selected ? 'text-teal' : 'text-muted'} />
-                <span>{tab.label}</span>
+                <span className="sm:hidden truncate max-w-full">{MOBILE_TAB_LABELS[tab.id] || tab.label}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
                 {badge > 0 && (
-                  <span className={`text-paper font-mono text-[10px] font-bold px-1.5 ${overdueCount ? 'bg-alert-red animate-pulse' : 'bg-alert-red'}`}>
+                  <span className={`absolute top-1 right-1 sm:static text-paper font-mono text-[10px] font-bold px-1.5 ${overdueCount ? 'bg-alert-red animate-pulse' : 'bg-alert-red'}`}>
                     {badge}
                   </span>
                 )}

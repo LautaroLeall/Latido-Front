@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import Field from '../../../../components/ui/Field';
 import HardButton from '../../../../components/ui/HardButton';
 import Alert from '../../../../components/ui/Alert';
 import PasswordChecklist from '../../../../components/ui/PasswordChecklist';
+import { useConfirm } from '../../../../components/ui/ConfirmDialog';
 import { getErrorMessage } from '../../../../lib/errors';
 import { validatePassword } from '../../../../lib/validators';
 
@@ -11,6 +13,7 @@ export default function ChangePasswordForm({ updatePassword }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [status, setStatus] = useState({ saving: false, error: '', ok: '' });
+  const confirm = useConfirm();
 
   async function handleChangePassword(e) {
     e.preventDefault();
@@ -23,6 +26,16 @@ export default function ChangePasswordForm({ updatePassword }) {
     if (newPassword !== confirmPassword) {
       return setStatus({ saving: false, error: 'Las contraseñas no coinciden.', ok: '' });
     }
+
+    const ok = await confirm({
+      tone: 'warning',
+      stamp: 'Seguridad',
+      icon: KeyRound,
+      title: '¿Actualizar tu contraseña de acceso?',
+      description: 'La próxima vez que ingreses a Latido vas a usar esta nueva contraseña.',
+      confirmLabel: 'Sí, actualizar contraseña'
+    });
+    if (!ok) return;
 
     setStatus({ saving: true, error: '', ok: '' });
     try {

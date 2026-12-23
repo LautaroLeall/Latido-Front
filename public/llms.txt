@@ -1,5 +1,5 @@
 # Latido — Cada opinión, a tiempo. (https://latido-opinion.vercel.app)
-> Última actualización: 2026-11-25
+> Última actualización: 2026-12-23
 > Plataforma SaaS física y digital con soportes QR + chip NFC para recibir opiniones de clientes en 30 segundos, impulsar reseñas en Google Maps y activar Modo Rescate en tiempo real.
 
 ## Qué es Latido

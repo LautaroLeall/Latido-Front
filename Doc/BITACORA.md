@@ -193,3 +193,31 @@ Registro cronológico de avances, decisiones, fallas resueltas y tareas pendient
 - **Limpieza de código**:
   - Centralizadas `normalizeSearch`, `isSafeHttpsUrl` y `getAppBaseUrl` en `src/lib/utils.js` (0 utilidades duplicadas).
   - Conservados los 6 SVGs de marca en `public/` por solicitud expresa como recursos de identidad.
+
+---
+
+## [2026-12-07] — Anti-repetición en el ticket público
+
+- `useFeedbackTicket` genera un `latido:device` anónimo (localStorage) y lo envía como `p_device_id`; además bloquea localmente un 2.º envío del mismo QR antes de 10 min con aviso claro. El servidor (migración 017 del Backend) es quien valida de verdad.
+
+---
+
+## [2026-12-15] — QA integral multi-rol y correcciones
+
+- **Resultados por sucursal**: selector de sucursal, tabla comparativa `BranchBreakdown` e insignia de sucursal en cada opinión; filtros (contacto / positivas / bajas) resueltos en la BD con conteo real (antes filtraban solo las 20 cargadas).
+- **Soportes**: identificador `Soporte N de M · cód. XXXX` cuando hay varios en la misma sucursal; alta de sucursal con o sin reservar soporte.
+- **Correcciones**: nombre de negocio con `·` ya no bloquea guardar; monograma ignora separadores; pestañas móviles en grilla (admin y super) + botón actualizar en móvil; KPIs sin truncar; estrellas vacías en gris; confirmación al reactivar negocio; `Promedio (30d)` en el detalle; textos en singular/plural.
+
+---
+
+## [2026-12-22] — Cero emojis, Drawer Super Admin sin doble scroll, Navegación/Scroll animados y ConfirmDialog
+
+- **Política 0% emojis**: reemplazados todos los emojis visuales (`MapPin` en `ResponseCard`, `AlertTriangle` en `BranchBreakdown`, `Check` en confirmaciones inline) por íconos vectoriales de `lucide-react` y añadida guarda automática en `tests/hygiene.test.mjs` que prohíbe emojis y diálogos nativos (`window.confirm`/`alert`).
+- **Fix Super Admin — Panel de detalle sin doble scroll y logotipo oscuro (`BusinessDetailDrawer.jsx`, `LatidoSymbol.jsx`, `index.css`)**:
+  - `BusinessDetailDrawer` se monta mediante `createPortal(..., document.body)` con animación `framer-motion`, bloqueando simultáneamente `html` y `body` (`latido-drawer-open`) con compensación de scrollbar para dejar un único scroll (el del panel lateral de detalle) sin doble barra a la derecha ni desplazamiento superior.
+  - `LatidoSymbol` amplía su `viewBox` a `4.5 12.5 55 39` cuando lleva contorno claro (`variant="dark"`), evitando el recorte lateral del borde blanco del ticket en sidebars y headers oscuros.
+- **Navbar sólida en scroll y navegación dinámica (`LandingNav.jsx`, `SuperShell.jsx`, `AdminDashboard.jsx`, `index.css`)**:
+  - `LandingNav` usa fondo 100% sólido `#FAF8F3` (`bg-paper`) con borde firme `border-b-[1.5px] border-ink` al scrollear y limpieza de `transform` post-animación en `AppRoutes.jsx` para no perder jamás contraste ni fijación sobre el Hero oscuro.
+  - Indicadores activos deslizantes con `layoutId` (`framer-motion`) en sidebars de escritorio (con `sticky` intacto) y pestañas móviles, más scrollbars personalizados _Ledger & Ticket_ (sin barra superior de progreso de scroll).
+- **Alertas y confirmaciones animadas de marca (`ConfirmDialog.jsx`, sin toasts flotantes)**:
+  - Sin notificaciones emergentes flotantes: todos los avisos usan componentes `Alert` integrados en cada vista y el modal animado `ConfirmProvider` + `useConfirm()` (reemplazando el 100% de `window.confirm`) en cierre de sesión, alta de negocios, cambio de plan, suspensión/reactivación de negocios, emisión/movimiento/desactivación de soportes QR + NFC, eliminación de logos, restauración de encuesta, modo Solo Google y cambio de contraseña.

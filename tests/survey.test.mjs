@@ -26,6 +26,7 @@ console.log('\n[2] Monograma y plantillas');
 ok(getMonogram('Cafetería del Sol') === 'CS', 'Monograma ignora conectores ("Cafetería del Sol" → CS)');
 ok(getMonogram('Levels') === 'LE', 'Monograma de una palabra ("Levels" → LE)');
 ok(getMonogram('') === 'LT', 'Sin nombre → LT');
+ok(getMonogram('DEMO · Restó La Esquina') === 'DR', 'Monograma ignora separadores ("DEMO · Restó La Esquina" → DR)');
 const filled = fillTemplate('Hola {nombre},\nSoy {encargado} de {negocio} ({sucursal}).', {
   nombre: 'Martín', encargado: 'Sofía', negocio: 'Café Sol', sucursal: 'Centro'
 });

@@ -10,6 +10,7 @@ import HardButton from '../../../components/ui/HardButton';
 import Alert from '../../../components/ui/Alert';
 import Field from '../../../components/ui/Field';
 import BranchNameEditor from '../../../components/ui/BranchNameEditor';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import { supabase } from '../../../lib/supabaseClient';
 import { getErrorMessage } from '../../../lib/errors';
 import { buildFeedbackUrl, buildKitUrl, formatDateTime, formatRelative } from '../../../lib/utils';
@@ -29,6 +30,7 @@ export default function KitCard({ kit, migrationMissing, onChanged, onOpenBusine
   const [error, setError] = useState('');
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesDraft, setNotesDraft] = useState(kit.kit_notes || '');
+  const confirm = useConfirm();
 
   useEffect(() => {
     setNotesDraft(kit.kit_notes || '');
@@ -83,6 +85,40 @@ export default function KitCard({ kit, migrationMissing, onChanged, onOpenBusine
     } finally {
       setDownloadingPoster(false);
     }
+  }
+
+  async function handleDeactivateKit() {
+    const ok = await confirm({
+      tone: 'danger',
+      stamp: 'Desactivar soporte',
+      icon: Power,
+      title: `¿Desactivar el soporte de "${kit.business_name}"?`,
+      description: 'El código QR impreso y el chip NFC de este soporte dejarán de funcionar al instante.',
+      details: [
+        { label: 'Negocio', value: kit.business_name },
+        { label: 'Sucursal', value: kit.branch_name }
+      ],
+      confirmLabel: 'Sí, desactivar soporte'
+    });
+    if (!ok) return;
+    await runUpdate({ p_active: false, p_nfc_status: 'inactive' });
+  }
+
+  async function handleReactivateKit() {
+    const ok = await confirm({
+      tone: 'teal',
+      stamp: 'Reactivar soporte',
+      icon: Power,
+      title: `¿Reactivar el soporte de "${kit.business_name}"?`,
+      description: 'Ocupará un lugar activo dentro del cupo de su plan y su QR/NFC volverá a responder.',
+      details: [
+        { label: 'Negocio', value: kit.business_name },
+        { label: 'Sucursal', value: kit.branch_name }
+      ],
+      confirmLabel: 'Sí, reactivar soporte'
+    });
+    if (!ok) return;
+    await runUpdate({ p_active: true });
   }
 
   const readyWaHref = `https://wa.me/?text=${encodeURIComponent(buildReadyWhatsAppText(kit, url))}`;
@@ -313,20 +349,17 @@ export default function KitCard({ kit, migrationMissing, onChanged, onOpenBusine
               )}
 
               {!migrationMissing && stage === 'inactive' && kit.business_active !== false && (
-                <HardButton size="sm" variant="teal" disabled={busy} onClick={() => runUpdate({ p_active: true })}>
+                <HardButton size="sm" variant="teal" disabled={busy} onClick={handleReactivateKit}>
                   <Power size={13} /> Reactivar soporte
                 </HardButton>
               )}
             </div>
 
-            {!migrationMissing && kit.active && (
+            {!migrationMissing && kit.active && kit.business_active !== false && (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => {
-                  if (!window.confirm(`¿Desactivar el soporte de "${kit.business_name} · ${kit.branch_name}"? Su QR y NFC dejarán de funcionar al instante.`)) return;
-                  runUpdate({ p_active: false, p_nfc_status: 'inactive' });
-                }}
+                onClick={handleDeactivateKit}
                 className="font-mono text-[11px] text-muted underline hover:text-alert-red cursor-pointer disabled:opacity-50"
               >
                 Desactivar soporte

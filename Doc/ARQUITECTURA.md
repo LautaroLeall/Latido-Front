@@ -21,16 +21,16 @@ src/
 ├── components/
 │   ├── branding/           # LatidoLogo, LatidoSymbol, BusinessLogo, BusinessMonogram
 │   ├── layout/             # RouteSEO, ScrollToTop, ViewportGuard
-│   └── ui/                 # Alert, BranchNameEditor, ErrorBoundary, Field, FullScreen, HardButton, PasswordChecklist, PerfEdge, Stamp, StarIcon, TicketCard
+│   └── ui/                 # Alert, BranchNameEditor, ConfirmDialog, ErrorBoundary, Field, FullScreen, HardButton, PasswordChecklist, PerfEdge, Stamp, StarIcon, TicketCard
 ├── context/
 │   └── AuthContext.jsx     # Sesión Supabase + perfil + negocio/plan + checkRecoveryAccount (solo fuera de /f/:token)
 ├── features/
 │   ├── admin/              # Panel del negocio 100% responsive (sidebar escritorio + barra móvil)
 │   │   ├── AdminDashboard.jsx
-│   │   ├── useAdminData.js # Realtime + stats + respuestas paginadas + rescate (con resolver) + QRs
+│   │   ├── useAdminData.js # Realtime + stats por sucursal + respuestas filtradas en BD + rescate + QRs
 │   │   ├── components/PanelBits.jsx
 │   │   └── tabs/
-│   │       ├── ResultsTab.jsx + ResponseCard.jsx         # Métricas + contacto 1★–5★ con respuesta en 1 clic
+│   │       ├── ResultsTab.jsx + BranchBreakdown.jsx + ResponseCard.jsx # Métricas por sucursal + contacto 1★–5★ con respuesta en 1 clic
 │   │       ├── QrTab.jsx + QrCard.jsx                    # Soportes físicos sin QR descargable ni escaneable
 │   │       ├── DestinationTab.jsx                        # Selector Solo Latido / Solo Google / Ambas
 │   │       ├── RescueTab.jsx + rescue/                   # ActiveCaseCard, HistoryCaseCard, HistoryList, RecoveredValueGuide, RescueSettings, rescueHelpers
@@ -59,12 +59,12 @@ src/
 │   ├── supabaseClient.js   # Cliente oficial Supabase (Auth, Realtime, Storage, DB)
 │   ├── surveyConfig.js     # Preguntas predeterminadas, plantillas por rubro y resolver del ticket
 │   ├── utils.js            # Formateo E.164/moneda/fechas, monograma, plantillas, openExternalInNewTab, normalizeSearch, isSafeHttpsUrl, getAppBaseUrl
-│   └── validators.js       # Validadores centralizados de datos reales (61 pruebas unitarias)
+│   └── validators.js       # Validadores centralizados de datos reales (63 pruebas unitarias)
 ├── routes/
-│   ├── AuthenticatedApp.jsx
+│   ├── AuthenticatedApp.jsx # AuthProvider + ConfirmProvider (aislados fuera de /f/:token)
 │   ├── AppRoutes.jsx       # Transiciones direccionales + rutas públicas/privadas
 │   └── ProtectedRoute.jsx  # Guards de sesión/rol + SafeRedirect (useIsPresent, sin bucles con AnimatePresence)
-├── styles/index.css        # Utilidades `.perf-edge`, `.stamp`, `:focus-visible`, `100dvh`, `overflow-x: clip`, inputs 16px y `prefers-reduced-motion`
+├── styles/index.css        # Utilidades `.perf-edge`, `.stamp`, `:focus-visible`, `100dvh`, scrollbars Ledger, `latido-drawer-open`, inputs 16px y `prefers-reduced-motion`
 ├── App.jsx                 # ErrorBoundary + ViewportGuard + RouteSEO + ScrollToTop + aislamiento de /f/:token (< 150 KB gzip)
 └── main.jsx                # Carga no bloqueante CSP-strict de Google Fonts + montaje React
 ```
@@ -85,4 +85,4 @@ src/
    - Todos los envíos por WhatsApp, Email, Gmail y enlaces de Google Maps abren siempre en una pestaña nueva (`target="_blank" rel="noopener noreferrer"` u `openExternalInNewTab()`) para nunca perder la sesión ni la pestaña de confirmación de Latido.
    - `ViewportGuard` + CSS móvil garantizan altura real `100dvh`, cero zoom involuntario en iOS y cero desborde horizontal.
 5. **Pruebas y CI automatizado (`npm test` / `npm run verify` / `.github/workflows/ci.yml`)**:
-   - `tests/validators.test.mjs` (61 pruebas), `tests/survey.test.mjs` (9 pruebas), `tests/hygiene.test.mjs` (UTF-8, ausencia de `/registro` y enlaces externos seguros) y `tests/seo.test.mjs` (validación de `vercel.json`, CSP, HSTS, JSON-LD, `favicon.ico` multi-resolución, OG PNG, `robots.txt`, `sitemap.xml`, `manifest.json`, `llms.txt` y `.well-known/security.txt`).
+   - `tests/validators.test.mjs` (63 pruebas), `tests/survey.test.mjs` (10 pruebas), `tests/hygiene.test.mjs` (UTF-8, ausencia de `/registro`, política 0% emojis, prohibición de `window.confirm`/`alert` y enlaces externos seguros) y `tests/seo.test.mjs` (validación de `vercel.json`, CSP, HSTS, JSON-LD, `favicon.ico` multi-resolución, OG PNG, `robots.txt`, `sitemap.xml`, `manifest.json`, `llms.txt` y `.well-known/security.txt`).

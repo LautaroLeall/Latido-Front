@@ -42,7 +42,7 @@ export default function UpgradePlansGrid({ businessName, plans }) {
               target="_blank"
               rel="noopener noreferrer"
               href={buildWhatsAppUrl(
-                `Hola, soy de ${businessName} y quiero pasar al ${p.name}${p.supports ? ` (${p.supports} soportes)` : ''}.`
+                `Hola, soy de ${businessName} y quiero pasar al ${p.name}${p.supports ? ` (${p.supports} ${Number(p.supports) === 1 ? 'soporte' : 'soportes'})` : ''}.`
               )}
             >
               <MessageCircle size={13} /> Pedir este plan

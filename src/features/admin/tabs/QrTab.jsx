@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Stamp from '../../../components/ui/Stamp';
 import HardButton from '../../../components/ui/HardButton';
 import Alert from '../../../components/ui/Alert';
@@ -18,6 +18,7 @@ export default function QrTab({ business, isAdmin, onOpenDestination, onOpenAcco
   const [branches, setBranches] = useState([]);
   const [supports, setSupports] = useState(null);
   const [branchName, setBranchName] = useState('');
+  const [withSupport, setWithSupport] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [assigning, setAssigning] = useState(null);
@@ -57,7 +58,7 @@ export default function QrTab({ business, isAdmin, onOpenDestination, onOpenAcco
     setCreating(true);
     try {
       const params = { p_branch_name: branchRes.value };
-      if (free === 0) params.p_with_qr = false;
+      if (free === 0 || !withSupport) params.p_with_qr = false;
       const { error: err } = await supabase.rpc('create_branch_with_qr', params);
       if (err) throw err;
       setBranchName('');
@@ -127,7 +128,7 @@ export default function QrTab({ business, isAdmin, onOpenDestination, onOpenAcco
               <p className="text-xs text-muted mt-2.5 leading-relaxed">
                 {free === 0
                   ? 'Usaste todos los soportes de tu plan actual. Escribinos para pasar a un plan con más soportes.'
-                  : `Te quedan ${free} ${free === 1 ? 'soporte libre' : 'soportes libres'}. Podés usarlos en cualquier sucursal de tu negocio.`}
+                  : `Te ${free === 1 ? 'queda 1 soporte libre' : `quedan ${free} soportes libres`}. Podés usarlos en cualquier sucursal de tu negocio.`}
               </p>
             </div>
             {free === 0 && (
@@ -154,8 +155,21 @@ export default function QrTab({ business, isAdmin, onOpenDestination, onOpenAcco
               <p className="text-xs text-muted mb-3 leading-relaxed">
                 {free === 0
                   ? 'No te quedan soportes libres: la sucursal se crea sin soporte y después podés moverle uno que ya tengas.'
-                  : 'Se crea la sucursal y reservás un soporte de tu plan para que el equipo de Latido te arme y entregue el kit físico (QR + NFC) ya configurado.'}
+                  : withSupport
+                    ? 'Se crea la sucursal y reservás un soporte de tu plan para que el equipo de Latido te arme y entregue el kit físico (QR + NFC) ya configurado.'
+                    : 'Se crea solo la sucursal, sin usar soportes. Después podés asignarle uno libre o mover uno existente.'}
               </p>
+              {free > 0 && (
+                <label className="flex items-center gap-2 text-xs mb-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={withSupport}
+                    onChange={e => setWithSupport(e.target.checked)}
+                    className="w-4 h-4 accent-teal cursor-pointer"
+                  />
+                  Reservar un soporte QR + NFC para esta sucursal
+                </label>
+              )}
             </div>
             <div>
               <div className="flex flex-col sm:flex-row gap-2 sm:items-start">
@@ -168,7 +182,7 @@ export default function QrTab({ business, isAdmin, onOpenDestination, onOpenAcco
                   onChange={e => setBranchName(e.target.value)}
                 />
                 <HardButton type="submit" disabled={creating} className="sm:mt-0 whitespace-nowrap">
-                  {creating ? 'CREANDO...' : free === 0 ? 'CREAR SUCURSAL' : 'CREAR + SOPORTE'}
+                  {creating ? 'CREANDO...' : free === 0 || !withSupport ? 'CREAR SUCURSAL' : 'CREAR + SOPORTE'}
                 </HardButton>
               </div>
               {createError && <Alert variant="error" className="mt-3">{createError}</Alert>}
@@ -188,17 +202,22 @@ export default function QrTab({ business, isAdmin, onOpenDestination, onOpenAcco
         <div className="space-y-4">
           <SectionLabel>{items.length} {items.length === 1 ? 'punto de contacto' : 'puntos de contacto'}</SectionLabel>
           <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
-            {items.map(qr => (
-              <QrCard
-                key={qr.id}
-                qr={qr}
-                business={business}
-                branches={branches}
-                isAdmin={isAdmin}
-                onChanged={reload}
-                onOpenAccount={onOpenAccount}
-              />
-            ))}
+            {items.map(qr => {
+              const siblings = items.filter(x => x.branch?.id && x.branch?.id === qr.branch?.id);
+              return (
+                <QrCard
+                  key={qr.id}
+                  qr={qr}
+                  supportIndex={siblings.length > 1 ? siblings.indexOf(qr) + 1 : null}
+                  supportCount={siblings.length}
+                  business={business}
+                  branches={branches}
+                  isAdmin={isAdmin}
+                  onChanged={reload}
+                  onOpenAccount={onOpenAccount}
+                />
+              );
+            })}
           </div>
         </div>
       )}

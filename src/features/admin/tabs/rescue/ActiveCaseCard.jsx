@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import Stamp from '../../../../components/ui/Stamp';
 import HardButton from '../../../../components/ui/HardButton';
 import Alert from '../../../../components/ui/Alert';
@@ -220,7 +221,7 @@ export default function ActiveCaseCard({ item, business, getTemplate, now, onCha
               </HardButton>
             )}
             <HardButton size="sm" variant="secondary" onClick={handleCopyMessage} disabled={busy}>
-              {copied ? '✓ Copiado' : 'Copiar mensaje'}
+              {copied ? <><Check size={13} /> Copiado</> : 'Copiar mensaje'}
             </HardButton>
             <HardButton size="sm" variant="secondary" disabled={busy} onClick={handleManualContacted}>
               Ya lo contacté por otro medio
@@ -260,8 +261,8 @@ export default function ActiveCaseCard({ item, business, getTemplate, now, onCha
         <div className="p-3.5 border border-line-gray bg-paper-dim/50 space-y-3">
           {item.first_contacted_at && (
             <div className="font-mono text-[11px] text-teal flex flex-wrap items-center gap-x-2 gap-y-1 pb-2 border-b border-dashed border-line-gray">
-              <span className="font-bold">
-                ✓ Contactado{item.contact_channel ? ` por ${CHANNEL_LABELS[item.contact_channel]}` : ''}
+              <span className="font-bold inline-flex items-center gap-1">
+                <Check size={13} /> Contactado{item.contact_channel ? ` por ${CHANNEL_LABELS[item.contact_channel]}` : ''}
               </span>
               <span className="text-muted">· {formatDateTime(item.first_contacted_at)}</span>
             </div>

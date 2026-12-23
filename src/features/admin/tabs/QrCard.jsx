@@ -1,22 +1,40 @@
 import React, { useState } from 'react';
-import { ExternalLink, MessageCircle, Nfc, QrCode } from 'lucide-react';
+import { ArrowRightLeft, ExternalLink, MessageCircle, Nfc, Power, QrCode } from 'lucide-react';
 import Stamp from '../../../components/ui/Stamp';
 import HardButton from '../../../components/ui/HardButton';
 import Alert from '../../../components/ui/Alert';
 import BusinessLogo from '../../../components/branding/BusinessLogo';
 import BranchNameEditor from '../../../components/ui/BranchNameEditor';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import { supabase } from '../../../lib/supabaseClient';
 import { getErrorMessage } from '../../../lib/errors';
 import { buildFeedbackUrl } from '../../../lib/utils';
 import { buildWhatsAppUrl } from '../../../lib/contact';
 
-export default function QrCard({ qr, business, branches, isAdmin, onChanged, onOpenAccount }) {
+export default function QrCard({ qr, supportIndex = null, supportCount = 1, business, branches, isAdmin, onChanged, onOpenAccount }) {
   const url = buildFeedbackUrl(qr.token);
+  const supportCode = String(qr.token || '').slice(-4).toUpperCase();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const confirm = useConfirm();
 
   async function moveTo(branchId) {
     if (!branchId || branchId === qr.branch?.id) return;
+    const targetBranch = branches.find(b => b.id === branchId);
+    const ok = await confirm({
+      tone: 'teal',
+      stamp: 'Mover soporte',
+      icon: ArrowRightLeft,
+      title: `¿Asignar este soporte a "${targetBranch?.name || 'la otra sucursal'}"?`,
+      description: 'Las próximas opiniones de este QR y chip NFC quedarán registradas en la nueva sucursal sin regrabar nada.',
+      details: [
+        { label: 'Sucursal actual', value: qr.branch?.name || 'Sucursal' },
+        { label: 'Nueva sucursal', value: targetBranch?.name || '—' },
+        ...(supportCode ? [{ label: 'Código soporte', value: supportCode }] : [])
+      ],
+      confirmLabel: 'Sí, mover soporte'
+    });
+    if (!ok) return;
     setBusy(true);
     setError('');
     try {
@@ -31,6 +49,24 @@ export default function QrCard({ qr, business, branches, isAdmin, onChanged, onO
   }
 
   async function toggleActive() {
+    const deactivating = qr.active;
+    const ok = await confirm({
+      tone: deactivating ? 'danger' : 'teal',
+      stamp: deactivating ? 'Desactivar soporte' : 'Reactivar soporte',
+      icon: Power,
+      title: deactivating
+        ? `¿Desactivar este soporte de "${qr.branch?.name || 'tu sucursal'}"?`
+        : `¿Reactivar este soporte de "${qr.branch?.name || 'tu sucursal'}"?`,
+      description: deactivating
+        ? 'Su código QR y su chip NFC dejarán de recibir opiniones al instante (ideal ante pérdida o robo).'
+        : 'Volverá a recibir opiniones normalmente ocupando un soporte activo de tu plan.',
+      details: [
+        { label: 'Sucursal', value: qr.branch?.name || 'Sucursal' },
+        ...(supportCode ? [{ label: 'Código soporte', value: supportCode }] : [])
+      ],
+      confirmLabel: deactivating ? 'Sí, desactivar soporte' : 'Sí, reactivar soporte'
+    });
+    if (!ok) return;
     setBusy(true);
     setError('');
     try {
@@ -71,6 +107,9 @@ export default function QrCard({ qr, business, branches, isAdmin, onChanged, onO
           <div className="font-mono text-[10px] text-paper/70">
             {qr.active ? 'Configurado por Latido' : 'Soporte desactivado'}
           </div>
+          {supportCode && (
+            <div className="font-mono text-[10px] text-amber tracking-widest">CÓD. {supportCode}</div>
+          )}
         </div>
 
         {isAdmin && !business.logo_url && onOpenAccount && (
@@ -101,6 +140,9 @@ export default function QrCard({ qr, business, branches, isAdmin, onChanged, onO
               {qr.nfc_status === 'programmed' ? 'Kit configurado' : 'QR + NFC'}
             </Stamp>
           )}
+          {supportIndex && (
+            <Stamp variant="amber">Soporte {supportIndex} de {supportCount} · cód. {supportCode}</Stamp>
+          )}
         </div>
 
         <p className="text-xs text-muted leading-relaxed">
@@ -130,7 +172,7 @@ export default function QrCard({ qr, business, branches, isAdmin, onChanged, onO
               value={qr.branch?.id || ''}
               disabled={busy}
               onChange={e => moveTo(e.target.value)}
-              className="mt-1.5 block w-full sm:max-w-[320px] min-h-[44px] bg-paper border-[1.5px] border-ink px-3 py-2 text-base sm:text-sm rounded-none normal-case tracking-normal text-ink cursor-pointer focus:border-teal outline-none"
+              className="mt-1.5 block w-full sm:max-w-[320px] min-h-[44px] bg-paper border-[1.5px] border-ink pl-3 pr-9 py-2 text-base sm:text-sm rounded-none normal-case tracking-normal text-ink cursor-pointer focus:border-teal outline-none truncate"
             >
               {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>

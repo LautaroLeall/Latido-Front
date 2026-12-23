@@ -4,12 +4,14 @@ import HardButton from '../../../../components/ui/HardButton';
 import Alert from '../../../../components/ui/Alert';
 import Stamp from '../../../../components/ui/Stamp';
 import BusinessLogo from '../../../../components/branding/BusinessLogo';
+import { useConfirm } from '../../../../components/ui/ConfirmDialog';
 import { getMonogram } from '../../../../lib/utils';
 import { uploadBusinessLogo, removeBusinessLogo } from '../../../../lib/logoUpload';
 
 export default function LogoSection({ business, isAdmin, onSaved }) {
   const logoInputRef = useRef(null);
   const [logoStatus, setLogoStatus] = useState({ busy: false, error: '', ok: '' });
+  const confirm = useConfirm();
 
   async function handleLogoSelected(e) {
     const file = e.target.files?.[0];
@@ -32,7 +34,15 @@ export default function LogoSection({ business, isAdmin, onSaved }) {
 
   async function handleRemoveLogo() {
     if (!isAdmin || !business.logo_url || logoStatus.busy) return;
-    if (!window.confirm('¿Quitar el logo y volver a mostrar las iniciales de tu negocio?')) return;
+    const ok = await confirm({
+      tone: 'danger',
+      stamp: 'Quitar logo',
+      icon: Trash2,
+      title: '¿Quitar el logo de tu negocio?',
+      description: `Tu panel y el ticket digital volverán a mostrar el monograma con tus iniciales (${getMonogram(business.name)}).`,
+      confirmLabel: 'Sí, quitar logo'
+    });
+    if (!ok) return;
 
     setLogoStatus({ busy: true, error: '', ok: '' });
     try {

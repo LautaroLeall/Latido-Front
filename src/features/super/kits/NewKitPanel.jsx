@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Nfc } from 'lucide-react';
 import HardButton from '../../../components/ui/HardButton';
 import Alert from '../../../components/ui/Alert';
 import Field from '../../../components/ui/Field';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import { supabase } from '../../../lib/supabaseClient';
 import { getErrorMessage } from '../../../lib/errors';
 import { validateBranchName } from '../../../lib/validators';
@@ -19,6 +21,7 @@ export default function NewKitPanel({ businesses, onCreated, onClose }) {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const confirm = useConfirm();
 
   const selectedBiz = activeBusinesses.find(b => b.business_id === businessId) || null;
   const hasFreeSlot = selectedBiz ? Number(selectedBiz.qr_active) < Number(selectedBiz.supports_limit) : false;
@@ -63,6 +66,25 @@ export default function NewKitPanel({ businesses, onCreated, onClose }) {
       setError('Elegí una sucursal existente o creá una nueva.');
       return;
     }
+
+    const targetBranchLabel = mode === 'new'
+      ? `${cleanName} (sucursal nueva)`
+      : (branches.find(b => b.id === branchId)?.name || 'Sucursal seleccionada');
+
+    const ok = await confirm({
+      tone: 'teal',
+      stamp: 'Nuevo soporte',
+      icon: Nfc,
+      title: `¿Emitir soporte físico para "${selectedBiz?.name || 'este negocio'}"?`,
+      description: 'Se generará un token único QR + NFC y pasará a la cola de armado.',
+      details: [
+        { label: 'Negocio', value: selectedBiz?.name || '—' },
+        { label: 'Sucursal', value: targetBranchLabel },
+        ...(selectedBiz ? [{ label: 'Uso de plan', value: `${Number(selectedBiz.qr_active) + 1} de ${selectedBiz.supports_limit} soportes` }] : [])
+      ],
+      confirmLabel: 'Sí, generar soporte'
+    });
+    if (!ok) return;
 
     setSaving(true);
     try {

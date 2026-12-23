@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { useConfirm } from '../../../../components/ui/ConfirmDialog';
 import { supabase } from '../../../../lib/supabaseClient';
 import { getErrorMessage } from '../../../../lib/errors';
 import { DEFAULT_SURVEY, DEFAULT_TAGS, resolveSurveyConfig } from '../../../../lib/surveyConfig';
@@ -7,6 +9,7 @@ import { validateSurveyTag, validateSurveyText } from '../../../../lib/validator
 export const MAX_TAGS = 12;
 
 export function useSurveyEditor(businessId, isAdmin) {
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [migrationMissing, setMigrationMissing] = useState(false);
   const [rowIds, setRowIds] = useState({ stars: null, tags: null, text: null });
@@ -208,7 +211,15 @@ export function useSurveyEditor(businessId, isAdmin) {
 
   async function handleReset() {
     if (!isAdmin || status.saving) return;
-    if (!window.confirm('¿Restaurar las preguntas predeterminadas de Latido?')) return;
+    const ok = await confirm({
+      tone: 'warning',
+      stamp: 'Restaurar encuesta',
+      icon: RotateCcw,
+      title: '¿Restaurar las preguntas predeterminadas de Latido?',
+      description: 'Se reemplazarán tus preguntas y etiquetas personalizadas actuales por las originales de Latido.',
+      confirmLabel: 'Sí, restaurar'
+    });
+    if (!ok) return;
     setStatus({ saving: true, error: '', ok: '' });
     try {
       const { error } = await supabase.from('survey_questions').delete().eq('business_id', businessId);

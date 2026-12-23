@@ -51,6 +51,9 @@ const PAGE_VARIANTS = {
     transition: {
       duration: 0.3,
       ease: [0.22, 1, 0.36, 1]
+    },
+    transitionEnd: {
+      transform: 'none'
     }
   },
   exit: (dir) => ({
@@ -106,7 +109,7 @@ export default function AppRoutes() {
   return (
     <MotionConfig reducedMotion="user">
       <RecoveryRedirect />
-      <div className="w-full min-h-[100dvh] overflow-x-clip">
+      <div className="w-full min-h-[100dvh]">
         <AnimatePresence
           mode="wait"
           custom={direction}

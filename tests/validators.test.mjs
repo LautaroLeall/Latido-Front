@@ -43,6 +43,8 @@ ok(!validatePersonName('a b', { requireTwoWords: true }).valid, 'Rechaza inicial
 console.log('\n[3] Nombre de negocio y sucursal');
 ok(validateBusinessName('Cafetería del Sol').valid, 'Negocio clásico');
 ok(validateBusinessName('Café 24 & Co.').valid, 'Negocio con número y &');
+ok(validateBusinessName('DEMO · Restó La Esquina').valid, 'Negocio con separador "·"');
+ok(validateBusinessName('¡Qué Pizza! #1').valid, 'Negocio con signos de exclamación y numeral');
 ok(!validateBusinessName('123456').valid, 'Rechaza solo números');
 ok(!validateBusinessName('---').valid, 'Rechaza solo símbolos');
 ok(!validateBusinessName('<script>alert(1)</script>').valid, 'Rechaza HTML');

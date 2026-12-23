@@ -10,6 +10,8 @@ const INDEX_HTML = path.join(FRONT_ROOT, 'index.html');
 
 const MOJIBAKE_RE = /Ã[¡©­³º±¼ÁÉÍÓÚÑ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]|Â[·¡¿°ªº]|â€|â†|âœ|â˜|ï¸|ðŸ|\uFFFD/;
 const LEGACY_RE = /\/registro\b|RegisterPage|OnboardingPage|\/onboarding\b|create_my_business/;
+const EMOJI_RE = /[\p{Emoji_Presentation}\u{1F300}-\u{1FAFF}\u26A0\uFE0F]/u;
+const NATIVE_DIALOG_RE = /\bwindow\.(confirm|alert|prompt)\s*\(/;
 
 let fail = 0;
 
@@ -28,6 +30,14 @@ function checkLegacyAndLinks(filePath) {
   if (LEGACY_RE.test(txt)) {
     fail++;
     console.log(`  ✘ Referencia legacy (/registro u onboarding) en ${path.relative(FRONT_ROOT, filePath)}`);
+  }
+  if (EMOJI_RE.test(txt)) {
+    fail++;
+    console.log(`  ✘ Emoji detectado (usar iconos SVG) en ${path.relative(FRONT_ROOT, filePath)}`);
+  }
+  if (filePath.startsWith(SRC_DIR) && NATIVE_DIALOG_RE.test(txt)) {
+    fail++;
+    console.log(`  ✘ Diálogo nativo window.confirm/alert detectado (usar ConfirmDialog / Alert) en ${path.relative(FRONT_ROOT, filePath)}`);
   }
   if (/\.jsx$/i.test(filePath)) {
     // 1) Todo enlace a WhatsApp/Mail/Gmail/ticket debe abrir en pestaña nueva con noopener

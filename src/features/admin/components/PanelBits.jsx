@@ -19,7 +19,7 @@ export function StatCard({ label, value, suffix, tone = 'ink', badge, footer, lo
             <span className="bg-amber/20 text-amber-ink font-mono text-[9px] px-1 font-bold">{badge}</span>
           )}
         </div>
-        <div className={`text-2xl sm:text-3xl font-bold tracking-tight mt-1 truncate tabular-nums ${tones[tone] || tones.ink}`}>
+        <div className={`text-[clamp(1.25rem,2.4vw,1.875rem)] leading-tight font-bold tracking-tight mt-1 whitespace-nowrap tabular-nums ${tones[tone] || tones.ink}`}>
           {loading ? <span className="inline-block w-12 h-7 bg-paper-dim animate-pulse align-middle" /> : value}
           {!loading && suffix && <small className="text-xs sm:text-sm text-muted font-normal ml-1">{suffix}</small>}
         </div>
@@ -35,8 +35,9 @@ export function StatCard({ label, value, suffix, tone = 'ink', badge, footer, lo
 export function StarsText({ value, className = '' }) {
   const n = Math.max(0, Math.min(5, Math.round(value || 0)));
   return (
-    <span className={`text-amber font-mono font-bold tracking-widest ${className}`} aria-label={`${n} de 5 estrellas`}>
-      {'★'.repeat(n)}{'☆'.repeat(5 - n)}
+    <span className={`font-mono font-bold tracking-widest ${className}`} aria-label={`${n} de 5 estrellas`}>
+      <span className="text-amber">{'★'.repeat(n)}</span>
+      <span className="text-line-gray">{'☆'.repeat(5 - n)}</span>
     </span>
   );
 }

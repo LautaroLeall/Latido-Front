@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, MessageCircle, Phone, User } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Phone, User } from 'lucide-react';
 import Stamp from '../../../components/ui/Stamp';
 import HardButton from '../../../components/ui/HardButton';
 import { StarsText } from '../components/PanelBits';
@@ -137,8 +137,16 @@ export default function ResponseCard({ resp, business, now }) {
             <StarsText value={resp.stars} />
             <span className="font-mono text-xs text-muted">
               {formatRelative(resp.created_at, now)}
-              {resp.branch?.name ? ` · ${resp.branch.name}` : ''}
             </span>
+            {resp.branch?.name && (
+              <span
+                className="inline-flex items-center gap-1 font-mono text-[11px] px-1.5 py-0.5 border border-line-gray bg-paper-dim text-ink max-w-[190px]"
+                title={`Sucursal: ${resp.branch.name}`}
+              >
+                <MapPin size={11} className="shrink-0 text-teal" aria-hidden="true" />
+                <span className="truncate">{resp.branch.name}</span>
+              </span>
+            )}
           </div>
           {resp.contact ? (
             <Stamp variant={resp.stars >= 4 ? 'teal' : 'amber'}>Dejó contacto</Stamp>

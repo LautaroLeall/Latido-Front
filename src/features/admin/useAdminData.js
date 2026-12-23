@@ -67,7 +67,7 @@ export function useBusinessRealtime(businessId, onChange) {
 /**
  * Métricas agregadas del período (calculadas en la BD)
  */
-export function useBusinessStats(businessId, days, refreshKey) {
+export function useBusinessStats(businessId, days, refreshKey, branchId = null) {
   const [state, setState] = useState({ data: null, loading: true, error: null });
 
   useEffect(() => {
@@ -75,8 +75,9 @@ export function useBusinessStats(businessId, days, refreshKey) {
     let cancelled = false;
     setState(s => ({ ...s, loading: true, error: null }));
 
+    const params = branchId ? { p_days: days, p_branch_id: branchId } : { p_days: days };
     supabase
-      .rpc('get_business_stats', { p_days: days })
+      .rpc('get_business_stats', params)
       .then(({ data, error }) => {
         if (cancelled) return;
         setState({ data: error ? null : data, loading: false, error });
@@ -87,31 +88,74 @@ export function useBusinessStats(businessId, days, refreshKey) {
       });
 
     return () => { cancelled = true; };
-  }, [businessId, days, refreshKey]);
+  }, [businessId, days, refreshKey, branchId]);
 
   return state;
 }
 
 /**
- * Opiniones recientes con paginación "cargar más"
+ * Comparativa por sucursal (todas, incluso sin soporte o sin opiniones)
  */
-export function useRecentResponses(businessId, refreshKey) {
+export function useBranchStats(businessId, days, refreshKey) {
+  const [state, setState] = useState({ items: [], loading: true, error: null });
+
+  useEffect(() => {
+    if (!businessId) return undefined;
+    let cancelled = false;
+    setState(s => ({ ...s, loading: true, error: null }));
+
+    supabase
+      .rpc('get_branch_stats', { p_days: days })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setState({ items: error ? [] : (data || []), loading: false, error });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setState({ items: [], loading: false, error });
+      });
+
+    return () => { cancelled = true; };
+  }, [businessId, days, refreshKey]);
+
+  return state;
+}
+
+const RESPONSE_SELECT_WITH_CONTACT = RESPONSE_SELECT.replace(
+  'response_contacts!response_contacts_response_id_fkey(',
+  'response_contacts!response_contacts_response_id_fkey!inner('
+);
+
+/**
+ * Opiniones recientes con paginación "cargar más".
+ * Los filtros (sucursal, contacto, positivas, bajas) se resuelven en la BD:
+ * así el filtro abarca TODAS las opiniones, no solo las 20 ya cargadas.
+ */
+export function useRecentResponses(businessId, refreshKey, { branchId = null, filter = 'all' } = {}) {
   const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState(null);
 
   const fetchPage = useCallback(async (from) => {
-    const { data, error: err } = await supabase
+    let query = supabase
       .from('responses')
-      .select(RESPONSE_SELECT)
-      .eq('business_id', businessId)
+      .select(filter === 'contact' ? RESPONSE_SELECT_WITH_CONTACT : RESPONSE_SELECT, from === 0 ? { count: 'exact' } : undefined)
+      .eq('business_id', businessId);
+    if (branchId) query = query.eq('branch_id', branchId);
+    if (filter === 'high') query = query.gte('stars', 4);
+    if (filter === 'low') query = query.lte('stars', 2);
+    const { data, error: err, count } = await query
       .order('created_at', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
     if (err) throw err;
-    return (data || []).map(r => ({ ...r, branch: one(r.branch), contact: one(r.contact) }));
-  }, [businessId]);
+    return {
+      rows: (data || []).map(r => ({ ...r, branch: one(r.branch), contact: one(r.contact) })),
+      count: typeof count === 'number' ? count : null
+    };
+  }, [businessId, branchId, filter]);
 
   useEffect(() => {
     if (!businessId) return undefined;
@@ -120,10 +164,11 @@ export function useRecentResponses(businessId, refreshKey) {
     setError(null);
 
     fetchPage(0)
-      .then(rows => {
+      .then(({ rows, count }) => {
         if (cancelled) return;
         setItems(rows);
-        setHasMore(rows.length === PAGE_SIZE);
+        setTotal(count);
+        setHasMore(count !== null ? rows.length < count : rows.length === PAGE_SIZE);
       })
       .catch(err => !cancelled && setError(err))
       .finally(() => !cancelled && setLoading(false));
@@ -135,20 +180,21 @@ export function useRecentResponses(businessId, refreshKey) {
     if (loadingMore) return;
     setLoadingMore(true);
     try {
-      const rows = await fetchPage(items.length);
+      const { rows } = await fetchPage(items.length);
       setItems(prev => {
         const seen = new Set(prev.map(r => r.id));
-        return [...prev, ...rows.filter(r => !seen.has(r.id))];
+        const next = [...prev, ...rows.filter(r => !seen.has(r.id))];
+        setHasMore(total !== null ? next.length < total : rows.length === PAGE_SIZE);
+        return next;
       });
-      setHasMore(rows.length === PAGE_SIZE);
     } catch (err) {
       setError(err);
     } finally {
       setLoadingMore(false);
     }
-  }, [fetchPage, items.length, loadingMore]);
+  }, [fetchPage, items.length, loadingMore, total]);
 
-  return { items, loading, loadingMore, hasMore, error, loadMore };
+  return { items, total, loading, loadingMore, hasMore, error, loadMore };
 }
 
 /**

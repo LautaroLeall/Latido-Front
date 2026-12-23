@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { Building2 } from 'lucide-react';
 import Field from '../../components/ui/Field';
 import Alert from '../../components/ui/Alert';
 import HardButton from '../../components/ui/HardButton';
 import PasswordChecklist from '../../components/ui/PasswordChecklist';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { supabase } from '../../lib/supabaseClient';
 import { buildKitUrl } from '../../lib/utils';
 import { SITE_URL } from '../../lib/seoConfig';
@@ -29,6 +31,7 @@ export default function CreateBusinessForm({ plans, onCreated, onClose, onOpenKi
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
+  const confirm = useConfirm();
 
   const activePlanId = form.planId || defaultPlanId(plans);
   const selectedPlan = useMemo(
@@ -74,6 +77,28 @@ export default function CreateBusinessForm({ plans, onCreated, onClose, onOpenKi
       if (!supRes.valid) return setError(supRes.error);
       supportsOverride = supRes.value;
     }
+
+    const supportsSummary = selectedPlan?.is_custom
+      ? `${supportsOverride} ${supportsOverride === 1 ? 'soporte' : 'soportes'}`
+      : selectedPlan?.supports
+        ? `${selectedPlan.supports} ${selectedPlan.supports === 1 ? 'soporte' : 'soportes'}`
+        : '1 soporte';
+
+    const ok = await confirm({
+      tone: 'teal',
+      stamp: 'Confirmar alta',
+      icon: Building2,
+      title: `¿Dar de alta "${bizRes.value}"?`,
+      description: 'Se creará el usuario confirmado, el negocio, su primera sucursal y su primer soporte QR + NFC.',
+      details: [
+        { label: 'Negocio', value: `${bizRes.value} · ${branchRes.value}` },
+        { label: 'Plan', value: `${selectedPlan?.name || 'Plan Base'} (${supportsSummary})` },
+        { label: 'Dueño', value: ownerRes.value },
+        { label: 'Acceso', value: emailRes.value }
+      ],
+      confirmLabel: 'Crear cuenta y soporte'
+    });
+    if (!ok) return;
 
     setSubmitting(true);
     try {

@@ -4,6 +4,7 @@ import HardButton from '../../../components/ui/HardButton';
 import Alert from '../../../components/ui/Alert';
 import Field from '../../../components/ui/Field';
 import Stamp from '../../../components/ui/Stamp';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import { supabase } from '../../../lib/supabaseClient';
 import { getErrorMessage } from '../../../lib/errors';
 import { buildFeedbackUrl } from '../../../lib/utils';
@@ -50,6 +51,7 @@ export default function DestinationTab({ business, isAdmin, onSaved }) {
   const [googleUrl, setGoogleUrl] = useState(business.google_review_url || '');
   const [status, setStatus] = useState({ saving: false, error: '', ok: '' });
   const [sampleToken, setSampleToken] = useState(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     setDestination(business.review_destination || 'panel');
@@ -94,6 +96,18 @@ export default function DestinationTab({ business, isAdmin, onSaved }) {
       return setStatus({ saving: false, ok: '', error: check.error });
     }
 
+    if (destination === 'google' && business.review_destination !== 'google') {
+      const ok = await confirm({
+        tone: 'warning',
+        stamp: 'Modo Solo Google',
+        icon: ExternalLink,
+        title: '¿Redirigir tus QR y NFC directo a Google Maps?',
+        description: 'Mientras esté activo "Solo Google", los clientes no pasan por el formulario de Latido ni se abren casos de Modo Rescate. Podés volver a "Ambas" o "Solo mi panel" cuando quieras.',
+        confirmLabel: 'Sí, activar Solo Google'
+      });
+      if (!ok) return;
+    }
+
     setStatus({ saving: true, error: '', ok: '' });
     try {
       const { error } = await supabase.from('businesses').update({
@@ -102,16 +116,13 @@ export default function DestinationTab({ business, isAdmin, onSaved }) {
       }).eq('id', business.id);
       if (error) throw error;
       await onSaved();
-      setStatus({
-        saving: false,
-        error: '',
-        ok:
-          destination === 'google'
-            ? 'Guardado. Desde ahora tus QR y chips NFC redirigen directo a Google Maps.'
-            : destination === 'both'
-              ? 'Guardado. Tus clientes responden primero en Latido y luego pueden elegir ir a Google.'
-              : 'Guardado. Tus QR y chips NFC llevan únicamente al ticket privado de Latido.'
-      });
+      const okMsg =
+        destination === 'google'
+          ? 'Guardado. Desde ahora tus QR y chips NFC redirigen directo a Google Maps.'
+          : destination === 'both'
+            ? 'Guardado. Tus clientes responden primero en Latido y luego pueden elegir ir a Google.'
+            : 'Guardado. Tus QR y chips NFC llevan únicamente al ticket privado de Latido.';
+      setStatus({ saving: false, error: '', ok: okMsg });
     } catch (err) {
       setStatus({ saving: false, ok: '', error: getErrorMessage(err, 'No pudimos guardar la configuración.') });
     }

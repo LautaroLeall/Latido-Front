@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import { RotateCw, X } from 'lucide-react';
 import BusinessLogo from '../../components/branding/BusinessLogo';
 import Stamp from '../../components/ui/Stamp';
@@ -80,14 +82,30 @@ export default function BusinessDetailDrawer({ business, kitsRpcReady = true, on
     return () => { cancelled = true; };
   }, [load]);
 
-  // Cerrar con Escape y bloquear scroll de fondo mientras está abierto
+  // Cerrar con Escape y ocultar el scrollbar de la página de fondo (deja solo el scroll del drawer)
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevPaddingRight = body.style.paddingRight;
+
+    html.classList.add('latido-drawer-open');
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
+    }
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      html.classList.remove('latido-drawer-open');
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.paddingRight = prevPaddingRight;
       window.removeEventListener('keydown', onKey);
     };
   }, [onClose]);
@@ -109,16 +127,26 @@ export default function BusinessDetailDrawer({ business, kitsRpcReady = true, on
     ? buildGmailUrl(`Acompañamiento Latido · ${b.name}`, coachingText, b.owner_email)
     : null;
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-ink/60 backdrop-blur-[1px] overscroll-contain"
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="fixed inset-0 z-[75] m-0 flex justify-end bg-ink/60 backdrop-blur-[1.5px] overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-biz-title"
       onClick={onClose}
     >
-      <div
-        className="relative w-full max-w-[740px] h-[100dvh] bg-paper sm:border-l-2 border-ink flex flex-col overflow-hidden shadow-[-8px_0_0_rgba(26,29,41,0.2)]"
+      <motion.div
+        initial={{ x: '100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '100%' }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="relative w-full max-w-[740px] h-[100dvh] bg-paper sm:border-l-2 border-ink flex flex-col overflow-hidden shadow-[-8px_0_0_rgba(26,29,41,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera fija */}
@@ -173,7 +201,9 @@ export default function BusinessDetailDrawer({ business, kitsRpcReady = true, on
         </header>
 
         {/* Cuerpo desplazable */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-6 bg-paper-dim/40">
+        <div
+          className="latido-scroll flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-6 bg-paper-dim/40"
+        >
           {error && <Alert variant="error">{error}</Alert>}
 
           {migrationMissing && (
@@ -227,7 +257,8 @@ export default function BusinessDetailDrawer({ business, kitsRpcReady = true, on
             </>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>,
+    document.body
   );
 }

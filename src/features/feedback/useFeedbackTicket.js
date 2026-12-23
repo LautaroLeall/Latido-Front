@@ -18,6 +18,36 @@ export const DEMO_BUSINESS = {
   rescue_threshold: 2
 };
 
+// Anti-repetición: 10 min entre opiniones desde el mismo dispositivo (el servidor lo valida igual)
+const COOLDOWN_MS = 10 * 60 * 1000;
+const DEVICE_KEY = 'latido:device';
+const lastKey = (token) => `latido:last:${token}`;
+
+function getDeviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id || !/^[A-Za-z0-9_-]{16,64}$/.test(id)) {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return null; // modo privado / storage bloqueado: el servidor igual aplica sus límites
+  }
+}
+
+function cooldownMinutesLeft(token) {
+  try {
+    const last = Number(localStorage.getItem(lastKey(token)) || 0);
+    const left = last + COOLDOWN_MS - Date.now();
+    return left > 0 ? Math.ceil(left / 60000) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 const INITIAL_FORM = {
   stars: 0,
   tags: [],
@@ -225,6 +255,14 @@ export function useFeedbackTicket(token) {
     const cleanPhoneRes = form.wantContact ? validatePhone(form.phone, { required: false }) : null;
     const cleanPhone = cleanPhoneRes?.whatsappDigits ? `+${cleanPhoneRes.whatsappDigits}` : null;
 
+    if (!isDemo) {
+      const wait = cooldownMinutesLeft(token);
+      if (wait > 0) {
+        setErrors([`Ya recibimos tu opinión. Probá de nuevo en ${wait} min para evitar duplicados.`]);
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     setErrors([]);
     try {
@@ -239,7 +277,8 @@ export function useFeedbackTicket(token) {
           p_contact_phone: cleanPhone,
           p_preferred_channel: form.channel,
           p_consent: form.wantContact && form.consent,
-          p_website: form.website || null
+          p_website: form.website || null,
+          p_device_id: getDeviceId()
         });
         if (error) {
           if (/no válido o inactivo/i.test(error.message || '')) {
@@ -248,6 +287,9 @@ export function useFeedbackTicket(token) {
           }
           throw error;
         }
+      }
+      if (!isDemo) {
+        try { localStorage.setItem(lastKey(token), String(Date.now())); } catch { /* storage bloqueado */ }
       }
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -17,9 +17,9 @@
 - **Módulos principales:**
   - **Landing pública (`/`):** explicación del modelo llave en mano, demo interactiva, planes mensuales por cantidad de soportes (consulta comercial sin precios numéricos expuestos) y navegación móvil sincronizada.
   - **Acceso y recuperación (`/login`, `/recuperar`, `/reset-password`):** layout split-screen animado sin registro público, recuperación verificada vía `check_recovery_account` y redirecciones seguras (`SafeRedirect`).
-  - **Ticket público (`/f/:token` y `/f/demo`):** logo del local, preguntas personalizables, modos Solo Latido / Solo Google (abre Google en nueva pestaña manteniendo el cierre en la pestaña del ticket) / Ambas (Latido primero + invitación opcional a Google en nueva pestaña conforme a políticas anti review gating), con cierre **Conocer Latido** hacia la landing.
-  - **Panel del negocio (`/admin`):** resultados en tiempo real (Supabase Realtime) con datos de contacto y respuesta en 1 clic en todas las calificaciones (1★ a 5★), estado de soportes físicos QR & NFC (sin descarga ni QR escaneable para proteger el modelo de kits completos) y sucursales con renombrado inline, Modo Rescate con reloj SLA, guía de ventas recuperadas estimadas, plantillas e historial detallado de casos cerrados (timeline, mensaje enviado y nota editable), destino de reseñas, logo propio (Storage) y editor visual de preguntas.
-  - **Panel Super Admin (`/super`):** alta de cuentas vía Edge Function con invitación por WhatsApp/Gmail, pestaña **Kits y NFC** (URL canónica HTTPS para NTAG213, descarga de **Lámina HD 1200×1800 / 10×15 cm** con márgenes de guillotina ≥5,5 mm, zona objetivo NFC y marca oficial de Latido, seguimiento de entrega y alta de kits), detalle por negocio (diagnóstico 0% PII, carga de logo y edición de sucursales) y gestión de planes.
+  - **Ticket público (`/f/:token` y `/f/demo`):** logo del local, preguntas personalizables, anti-repetición de 10 min por dispositivo/persona (`p_device_id` + validación en BD), modos Solo Latido / Solo Google (abre Google en nueva pestaña manteniendo el cierre en la pestaña del ticket) / Ambas (Latido primero + invitación opcional a Google en nueva pestaña conforme a políticas anti review gating), con cierre **Conocer Latido** hacia la landing.
+  - **Panel del negocio (`/admin`):** resultados en tiempo real (Supabase Realtime) con filtro y tabla comparativa por sucursal (`BranchBreakdown`), filtros resueltos en la BD, datos de contacto y respuesta en 1 clic en todas las calificaciones (1★ a 5★), estado de soportes físicos QR & NFC con código identificador y alta opcional sin soporte (sin descarga ni QR escaneable para proteger el modelo de kits completos), Modo Rescate con reloj SLA, guía de ventas recuperadas estimadas, plantillas e historial detallado de casos cerrados (timeline, mensaje enviado y nota editable), destino de reseñas, logo propio (Storage), editor visual de preguntas y confirmaciones animadas `ConfirmDialog` (0% emojis, sin `window.confirm`).
+  - **Panel Super Admin (`/super`):** alta de cuentas vía Edge Function con invitación por WhatsApp/Gmail, pestaña **Kits y NFC** (URL canónica HTTPS para NTAG213, descarga de **Lámina HD 1200×1800 / 10×15 cm** con márgenes de guillotina ≥5,5 mm, zona objetivo NFC y marca oficial de Latido, seguimiento de entrega y alta de kits), drawer de detalle por negocio sin doble scroll (diagnóstico 0% PII, carga de logo y edición de sucursales), confirmaciones `ConfirmDialog` y gestión de planes.
 
 ---
 
@@ -34,7 +34,7 @@ npm run dev
 ### Pruebas y verificación completa
 
 ```bash
-npm test        # 61 validadores + 9 encuesta/utils + higiene UTF-8/enlaces + 6 auditoría SEO/HTTP
+npm test        # 63 validadores + 10 encuesta/utils + higiene (UTF-8, 0 emojis, sin confirm nativo, enlaces) + 6 auditoría SEO/HTTP
 npm run build   # Compilación de producción + generación y validación SEO/GEO
 npm run verify  # Build + suite completa de pruebas
 ```

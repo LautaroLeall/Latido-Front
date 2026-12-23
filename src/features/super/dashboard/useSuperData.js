@@ -113,7 +113,7 @@ export function useSuperData() {
 
   const changePlan = useCallback((b, planId) => {
     const plan = plans.find(p => p.id === planId);
-    updateBusiness(b.business_id, {
+    return updateBusiness(b.business_id, {
       plan_id: planId,
       supports_override: plan?.is_custom ? (b.supports_limit || 1) : null
     });
@@ -123,9 +123,9 @@ export function useSuperData() {
     const res = validateNumberRange(value, { min: 1, max: 1000, integer: true, label: 'Los soportes' });
     if (!res.valid) {
       setActionError(res.error);
-      return;
+      return false;
     }
-    updateBusiness(b.business_id, { supports_override: res.value });
+    return updateBusiness(b.business_id, { supports_override: res.value });
   }, [updateBusiness]);
 
   const renameBusiness = useCallback(async (b, nextName) => {
